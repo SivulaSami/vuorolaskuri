@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vuorolaskuri" />
+  <title>Vuorolaskuri & Palkka</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 select-none">
+
+  <!-- ==================== 1. KIRJAUTUMISRUUTU (AUTH GATE) ==================== -->
+  <div id="authScreen" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-b from-slate-900 to-slate-950">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 text-2xl font-bold mb-3">
+          ⏱️
+        </div>
+        <h1 class="text-2xl font-bold text-white tracking-tight">Vuorolaskuri & Palkka</h1>
+        <p class="text-sm text-slate-400 mt-1">3-vuorokalenteri, KTA-laskenta ja pilvisynkronointi</p>
+      </div>
+
+      <div id="authError" class="hidden mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs leading-relaxed"></div>
+
+      <!-- Google-kirjautuminen -->
+      <button id="googleSignInBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-900 font-semibold text-sm flex items-center justify-center gap-3 shadow transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        Jatka Google-tilillä
+      </button>
+
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
+        <div class="relative flex justify-center text-xs"><span class="px-3 bg-slate-900 text-slate-500">tai sähköpostilla (myös iCloud)</span></div>
+      </div>
+
+      <!-- Sähköposti & salasana -->
+      <form id="emailAuthForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Sähköpostiosoite</label>
+          <input id="authEmail" type="email" required placeholder="nimi@esimerkki.fi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Salasana (väh. 6 merkkiä)</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="emailLoginBtn" type="submit" data-mode="login" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm transition">
+            Kirjaudu sisään
+          </button>
+          <button id="emailRegisterBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 font-semibold text-sm border border-slate-700 transition">
+            Luo uusi tili
+          </button>
+        </div>
+      </form>
+
+      <p class="text-[11px] text-slate-500 text-center mt-5">
+        Jokaisen käyttäjän vuorot, asetukset ja palkkalaskelmat tallentuvat omaan suojattuun pilviprofiiliin.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== 2. PÄÄSOVELLUS (NÄKYY KUN KIRJAUDUTTU) ==================== -->
+  <div id="appShell" class="hidden max-w-xl mx-auto pb-24">
+    <!-- Yläpalkki -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold text-white" id="headerTitle">Vuorolaskuri</h1>
+          <span id="syncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            ● Pilvessä
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 truncate max-w-[220px]" id="userSubtitle">Ladataan profiilia...</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openSettingsBtn" class="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white text-xs font-medium">
+          ⚙️ Asetukset
+        </button>
+        <button id="logoutBtn" class="p-2 rounded-xl bg-slate-900 border border-slate-800 text-rose-400 hover:bg-rose-500/10 text-xs font-medium">
+          Ulos
+        </button>
+      </div>
+    </header>
+
+    <!-- Välilehdet -->
+    <nav class="grid grid-cols-2 gap-2 px-4 pt-3">
+      <button id="tabCalendarBtn" class="py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white shadow">
+        📅 Vuorokalenteri
+      </button>
+      <button id="tabPayBtn" class="py-2.5 rounded-xl font-semibold text-sm bg-slate-900 text-slate-400 border border-slate-800">
+        💶 Palkka (2 vko)
+      </button>
+    </nav>
+
+    <!-- NÄKYMÄ A: KALENTERI -->
+    <section id="calendarView" class="px-4 pt-4 space-y-4">
+      <!-- Kuukausiohjaus -->
+      <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-3">
+        <button id="prevMonthBtn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg">‹</button>
+        <div class="text-center">
+          <div id="monthLabel" class="font-bold text-base capitalize text-white">Joulukuu 2026</div>
+          <div id="groupLabel" class="text-[11px] text-indigo-400 font-medium">Ryhmä v5 • 10 pv kierto</div>
+        </div>
+        <button id="nextMonthBtn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg">›</button>
+      </div>
+
+      <!-- Selitteet -->
+      <div class="flex flex-wrap gap-1.5 justify-center text-[11px]">
+        <span class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">A = Aamu (06–14)</span>
+        <span class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">I = Ilta (14–22)</span>
+        <span class="px-2 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30">Y = Yö (22–06)</span>
+        <span class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">V = Vapaa</span>
+        <span class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">S = Sairaus (KTA)</span>
+      </div>
+
+      <!-- Viikonpäivät -->
+      <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
+        <div>Ma</div><div>Ti</div><div>Ke</div><div>To</div><div>Pe</div><div>La</div><div class="text-rose-400">Su</div>
+      </div>
+
+      <!-- Kalenteriruudukko -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+      <p class="text-center text-xs text-slate-500">
+        Napauta mitä tahansa päivää muokataksesi vuoroa, lisätäksesi extravuoron, ylityöt tai sairausloman.
+      </p>
+    </section>
+
+    <!-- NÄKYMÄ B: 2 VIIKON PALKKALASKURI -->
+    <section id="payView" class="hidden px-4 pt-4 space-y-4">
+      <!-- Jakson valinta -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <button id="prevPeriodBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold">‹ Edellinen</button>
+          <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">2 viikon tilijakso</span>
+          <button id="nextPeriodBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold">Seuraava ›</button>
+        </div>
+        <div class="text-center">
+          <div id="periodRangeLabel" class="text-base font-bold text-white">--.--.---- – --.--.----</div>
+          <div id="paydayEstimate" class="text-xs text-slate-400 mt-0.5">Arvioitu maksupäivä jakson päätyttyä</div>
+        </div>
+      </div>
+
+      <!-- Pääsummat -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-gradient-to-br from-indigo-600/25 to-slate-900 border border-indigo-500/30 rounded-2xl p-4">
+          <div class="text-xs text-indigo-300 font-medium">Bruttopalkka</div>
+          <div id="grossPayVal" class="text-2xl font-extrabold text-white mt-1">0,00 €</div>
+          <div id="totalHoursVal" class="text-[11px] text-slate-400 mt-1">0,0 h yhteensä</div>
+        </div>
+        <div class="bg-gradient-to-br from-emerald-600/25 to-slate-900 border border-emerald-500/30 rounded-2xl p-4">
+          <div class="text-xs text-emerald-300 font-medium">Arvioitu netto</div>
+          <div id="netPayVal" class="text-2xl font-extrabold text-emerald-400 mt-1">0,00 €</div>
+          <div id="taxInfoVal" class="text-[11px] text-slate-400 mt-1">Vero + TyEL + TVR</div>
+        </div>
+      </div>
+
+      <!-- Erittely -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-sm">
+        <h3 class="font-bold text-white text-xs uppercase tracking-wider text-slate-400 pb-1 border-b border-slate-800">Palkkaerittely</h3>
+        <div class="flex justify-between"><span class="text-slate-300">Perustunnit (<span id="baseHrsSpan">0</span> h)</span><span id="basePaySpan" class="font-semibold">0,00 €</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Iltavuorolisät (<span id="eveHrsSpan">0</span> h)</span><span id="evePaySpan" class="font-semibold text-sky-300">0,00 €</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Yövuorolisät (<span id="nightHrsSpan">0</span> h)</span><span id="nightPaySpan" class="font-semibold text-purple-300">0,00 €</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Sunnuntai- / pyhälisät (+100 %)</span><span id="sunPaySpan" class="font-semibold text-amber-300">0,00 €</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Ylityökorvaukset (50 % / 100 %)</span><span id="otPaySpan" class="font-semibold text-orange-300">0,00 €</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Sairausajan palkka (KTA, <span id="sickHrsSpan">0</span> h)</span><span id="sickPaySpan" class="font-semibold text-rose-300">0,00 €</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== 3. PÄIVÄN MUOKKAUSMODAALI ==================== -->
+  <div id="dayModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="modalDateTitle" class="text-lg font-bold text-white">Päivä</h3>
+          <p id="modalDefaultShift" class="text-xs text-slate-400">Oletusvuoro: -</p>
+        </div>
+        <button id="closeDayModalBtn" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1.5">Valitse päivän tila / vuoro</label>
+        <div class="grid grid-cols-3 gap-2" id="shiftChoiceGrid">
+          <button type="button" data-shift="AUTO" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Oletus</button>
+          <button type="button" data-shift="A" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Aamu (8h)</button>
+          <button type="button" data-shift="I" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Ilta (8h)</button>
+          <button type="button" data-shift="Y" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Yö (8h)</button>
+          <button type="button" data-shift="V" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Vapaa</button>
+          <button type="button" data-shift="S" class="shift-choice py-2 px-2 rounded-xl border text-xs font-semibold">Sairas (KTA)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Työtunnit (esim. 8)</label>
+          <input id="modalHours" type="number" step="0.5" min="0" max="24" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Ylityötunnit (h)</label>
+          <input id="modalOvertime" type="number" step="0.5" min="0" max="16" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+        <input id="modalIsExtra" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
+        <span class="text-xs text-slate-300">Merkkaa extravuoroksi (vapaa-päivän lisävuoro)</span>
+      </label>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1">Muistiinpano</label>
+        <input id="modalNote" type="text" placeholder="Esim. tuuraus, lääkäri..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="resetDayBtn" type="button" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Palauta oletus</button>
+        <button id="saveDayBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Tallenna päivä</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ASETUKSET-MODAALI ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Käyttäjä- ja palkka-asetukset</h3>
+        <button id="closeSettingsBtn" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nimi / profiili</label>
+            <input id="setProfileName" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Vuororyhmä (10 pv kierto)</label>
+            <select id="setShiftGroup" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm">
+              <option value="v1">v1 (Kierto +0 pv)</option>
+              <option value="v2">v2 (Kierto +2 pv)</option>
+              <option value="v3">v3 (Kierto +4 pv)</option>
+              <option value="v4">v4 (Kierto +6 pv)</option>
+              <option value="v5">v5 (2 aamua tehty 12.10.26)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Perustuntipalkka (€/h)</label>
+            <input id="setHourlyRate" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">KTA sairausajan (€/h)</label>
+            <input id="setKtaRate" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Iltavuorolisä (€/h)</label>
+            <input id="setEveningBonus" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Yövuorolisä (€/h)</label>
+            <input id="setNightBonus" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Ennakonpidätys (%)</label>
+            <input id="setTaxPercent" type="number" step="0.5" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">TyEL + TVR yht. (%)</label>
+            <input id="setPensionPercent" type="number" step="0.05" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">2 vko palkkajakson ankkuripäivä (maanantai)</label>
+          <input id="setPeriodAnchor" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm" />
+        </div>
+      </div>
+
+      <button id="saveSettingsBtn" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm">
+        Tallenna asetukset pilveen
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FIREBASE & SOVELLUSLOGIIKKA ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDLyFN1sMH_C2oGFqy3lZ8DMqrxLH8gNVM",
+      authDomain: "vuorolaskuri.firebaseapp.com",
+      projectId: "vuorolaskuri",
+      storageBucket: "vuorolaskuri.firebasestorage.app",
+      messagingSenderId: "850640707202",
+      appId: "1:850640707202:web:7e40b4dc8a95da1df65e9b",
+      measurementId: "G-8Y9E95EJQS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const DEFAULT_SETTINGS = {
+      profileName: "Käyttäjä",
+      shiftGroup: "v5",
+      hourlyRate: 15.50,
+      ktaRate: 17.80,
+      eveningBonus: 1.45,
+      nightBonus: 2.85,
+      taxPercent: 20.0,
+      pensionPercent: 8.09,
+      periodAnchor: "2026-10-12"
+    };
+
+    const CYCLE_10 = ["A", "A", "I", "I", "Y", "Y", "V", "V", "V", "V"];
+    const CYCLE_ANCHOR_DATE = "2026-10-12";
+    const GROUP_OFFSETS = {
+      v1: 0,
+      v2: 8,
+      v3: 6,
+      v4: 4,
+      v5: 2
+    };
+
+    let currentUser = null;
+    let unsubscribeDoc = null;
+    let state = {
+      settings: { ...DEFAULT_SETTINGS },
+      overrides: {}
+    };
+
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+    let periodOffset = 0;
+    let selectedDateKey = null;
+    let modalSelectedShift = "AUTO";
+
+    function toDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function diffDays(a, b) {
+      const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((utcA - utcB) / 86400000);
+    }
+
+    function getDefaultShift(dateKey) {
+      const d = parseDateKey(dateKey);
+      const anchor = parseDateKey(CYCLE_ANCHOR_DATE);
+      const days = diffDays(d, anchor);
+      const offset = GROUP_OFFSETS[state.settings.shiftGroup] ?? 2;
+      const idx = (((days + offset) % 10) + 10) % 10;
+      return CYCLE_10[idx];
+    }
+
+    function getDayData(dateKey) {
+      const defShift = getDefaultShift(dateKey);
+      const ov = state.overrides[dateKey];
+      if (!ov) {
+        return {
+          shift: defShift,
+          hours: defShift === "V" ? 0 : 8,
+          overtime: 0,
+          isExtra: false,
+          note: "",
+          isModified: false
+        };
+      }
+      const effectiveShift = ov.shift === "AUTO" ? defShift : ov.shift;
+      return {
+        shift: effectiveShift,
+        hours: ov.hours !== undefined ? Number(ov.hours) : (effectiveShift === "V" ? 0 : 8),
+        overtime: Number(ov.overtime || 0),
+        isExtra: Boolean(ov.isExtra),
+        note: ov.note || "",
+        isModified: true
+      };
+    }
+
+    async function saveUserState() {
+      if (!currentUser) return;
+      const badge = document.getElementById("syncBadge");
+      badge.textContent = "↻ Tallennetaan...";
+      try {
+        const ref = doc(db, "users", currentUser.uid);
+        await setDoc(ref, {
+          email: currentUser.email || "",
+          settings: state.settings,
+          overrides: state.overrides,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        badge.textContent = "● Pilvessä";
+      } catch (err) {
+        console.error("Tallennusvirhe:", err);
+        badge.textContent = "⚠ Synkronointivirhe";
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearAuthError() {
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    getRedirectResult(auth).catch((err) => {
+      if (err?.code) showAuthError("Kirjautuminen keskeytyi: " + err.message);
+    });
+
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      clearAuthError();
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+          await signInWithRedirect(auth, googleProvider);
+        } else {
+          showAuthError("Google-kirjautuminen epäonnistui: " + err.message);
+        }
+      }
+    });
+
+    document.getElementById("emailAuthForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAuthError();
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPassword").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        showAuthError("Kirjautuminen epäonnistui: tarkista sähköposti ja salasana (" + err.code + ")");
+      }
+    });
+
+    document.getElementById("emailRegisterBtn").addEventListener("click", async () => {
+      clearAuthError();
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPassword").value;
+      if (!email || pass.length < 6) {
+        showAuthError("Syötä sähköpostiosoite ja vähintään 6 merkkiä pitkä salasana.");
+        return;
+      }
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        showAuthError("Tilin luonti epäonnistui: " + err.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (unsubscribeDoc) unsubscribeDoc();
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const authScreen = document.getElementById("authScreen");
+      const appShell = document.getElementById("appShell");
+
+      if (!user) {
+        authScreen.classList.remove("hidden");
+        appShell.classList.add("hidden");
+        return;
+      }
+
+      authScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+
+      const defaultName = user.displayName || (user.email ? user.email.split("@")[0] : "Käyttäjä");
+      state.settings = { ...DEFAULT_SETTINGS, profileName: defaultName };
+      state.overrides = {};
+
+      const userRef = doc(db, "users", user.uid);
+      if (unsubscribeDoc) unsubscribeDoc();
+
+      unsubscribeDoc = onSnapshot(userRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+          state.overrides = data.overrides || {};
+        } else {
+          saveUserState();
+        }
+        renderAll();
+      }, (err) => {
+        console.error("Firestore-virhe:", err);
+        document.getElementById("syncBadge").textContent = "⚠ Tarkista Firestore-säännöt";
+        renderAll();
+      });
+    });
+
+    function renderCalendar() {
+      const monthNames = ["tammikuu", "helmikuu", "maaliskuu", "huhtikuu", "toukokuu", "kesäkuu", "heinäkuu", "elokuu", "syyskuu", "lokakuu", "marraskuu", "joulukuu"];
+      document.getElementById("monthLabel").textContent = `${monthNames[viewMonth]} ${viewYear}`;
+      document.getElementById("groupLabel").textContent = `Ryhmä ${state.settings.shiftGroup} • 10 pv kierto`;
+
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayKey = toDateKey(new Date());
+
+      for (let i = 0; i < startWeekday; i++) {
+        const empty = document.createElement("div");
+        empty.className = "h-16 rounded-xl bg-slate-900/30";
+        grid.appendChild(empty);
+      }
+
+      const badgeStyles = {
+        A: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+        I: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+        Y: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+        V: "bg-slate-900 text-slate-500 border-slate-800",
+        S: "bg-rose-500/25 text-rose-300 border-rose-500/50"
+      };
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(viewYear, viewMonth, day);
+        const key = toDateKey(d);
+        const info = getDayData(key);
+        const isToday = key === todayKey;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `h-16 rounded-xl border p-1.5 flex flex-col justify-between items-center transition active:scale-95 ${badgeStyles[info.shift] || badgeStyles.V} ${isToday ? "ring-2 ring-white" : ""}`;
+
+        btn.innerHTML = `
+          <div class="w-full flex justify-between items-center text-[10px]">
+            <span class="font-bold ${d.getDay() === 0 ? "text-rose-400" : ""}">${day}</span>
+            ${info.isModified ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>' : ""}
+          </div>
+          <div class="text-sm font-extrabold leading-none">${info.shift}</div>
+          <div class="text-[9px] opacity-80 truncate max-w-full">
+            ${info.overtime > 0 ? `+${info.overtime}h YT` : (info.isExtra ? "EXTRA" : (info.shift !== "V" ? `${info.hours}h` : ""))}
+          </div>
+        `;
+        btn.addEventListener("click", () => openDayModal(key));
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderPayPeriod() {
+      const anchor = parseDateKey(state.settings.periodAnchor || "2026-10-12");
+      const today = new Date();
+      const weeksSinceAnchor = Math.floor(diffDays(today, anchor) / 14);
+      const activePeriodIndex = weeksSinceAnchor + periodOffset;
+
+      const start = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + activePeriodIndex * 14);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 13);
+
+      const fmt = (d) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+      document.getElementById("periodRangeLabel").textContent = `${fmt(start)} – ${fmt(end)}`;
+
+      const s = state.settings;
+      let baseHrs = 0, eveHrs = 0, nightHrs = 0, sunHrs = 0, sickHrs = 0;
+      let ot50Hrs = 0, ot100Hrs = 0;
+
+      for (let i = 0; i < 14; i++) {
+        const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const key = toDateKey(cur);
+        const info = getDayData(key);
+        const isSunday = cur.getDay() === 0;
+
+        if (info.shift === "S") {
+          sickHrs += info.hours;
+          continue;
+        }
+
+        if (info.shift !== "V" && info.hours > 0) {
+          baseHrs += info.hours;
+          if (info.shift === "I") eveHrs += info.hours;
+          if (info.shift === "Y") nightHrs += info.hours;
+          if (isSunday) sunHrs += info.hours;
+        }
+
+        if (info.overtime > 0) {
+          const firstTwo = Math.min(2, info.overtime);
+          const rest = Math.max(0, info.overtime - 2);
+          ot50Hrs += firstTwo;
+          ot100Hrs += rest;
+          if (info.shift === "I") eveHrs += info.overtime;
+          if (info.shift === "Y") nightHrs += info.overtime;
+          if (isSunday) sunHrs += info.overtime;
+        }
+      }
+
+      const basePay = baseHrs * s.hourlyRate;
+      const evePay = eveHrs * s.eveningBonus;
+      const nightPay = nightHrs * s.nightBonus;
+      const sunPay = sunHrs * s.hourlyRate;
+      const otPay = (ot50Hrs * s.hourlyRate * 1.5) + (ot100Hrs * s.hourlyRate * 2.0);
+      const sickPay = sickHrs * s.ktaRate;
+
+      const gross = basePay + evePay + nightPay + sunPay + otPay + sickPay;
+      const totalDeductionPct = (Number(s.taxPercent) + Number(s.pensionPercent)) / 100;
+      const net = gross * (1 - totalDeductionPct);
+      const totalWorkHours = baseHrs + ot50Hrs + ot100Hrs + sickHrs;
+
+      const eur = (v) => v.toFixed(2).replace(".", ",") + " €";
+      document.getElementById("grossPayVal").textContent = eur(gross);
+      document.getElementById("netPayVal").textContent = eur(net);
+      document.getElementById("totalHoursVal").textContent = `${totalWorkHours.toFixed(1).replace(".", ",")} h jaksolla`;
+      document.getElementById("taxInfoVal").textContent = `Vero ${s.taxPercent}% + sivukulut ${s.pensionPercent}%`;
+
+      document.getElementById("baseHrsSpan").textContent = baseHrs;
+      document.getElementById("basePaySpan").textContent = eur(basePay);
+      document.getElementById("eveHrsSpan").textContent = eveHrs;
+      document.getElementById("evePaySpan").textContent = eur(evePay);
+      document.getElementById("nightHrsSpan").textContent = nightHrs;
+      document.getElementById("nightPaySpan").textContent = eur(nightPay);
+      document.getElementById("sunPaySpan").textContent = eur(sunPay);
+      document.getElementById("otPaySpan").textContent = eur(otPay);
+      document.getElementById("sickHrsSpan").textContent = sickHrs;
+      document.getElementById("sickPaySpan").textContent = eur(sickPay);
+    }
+
+    function renderAll() {
+      document.getElementById("headerTitle").textContent = state.settings.profileName || "Vuorolaskuri";
+      document.getElementById("userSubtitle").textContent = currentUser?.email || "Kirjautunut";
+      renderCalendar();
+      renderPayPeriod();
+    }
+
+    const tabCal = document.getElementById("tabCalendarBtn");
+    const tabPay = document.getElementById("tabPayBtn");
+    const viewCal = document.getElementById("calendarView");
+    const viewPay = document.getElementById("payView");
+
+    tabCal.addEventListener("click", () => {
+      tabCal.className = "py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white shadow";
+      tabPay.className = "py-2.5 rounded-xl font-semibold text-sm bg-slate-900 text-slate-400 border border-slate-800";
+      viewCal.classList.remove("hidden");
+      viewPay.classList.add("hidden");
+    });
+
+    tabPay.addEventListener("click", () => {
+      tabPay.className = "py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white shadow";
+      tabCal.className = "py-2.5 rounded-xl font-semibold text-sm bg-slate-900 text-slate-400 border border-slate-800";
+      viewPay.classList.remove("hidden");
+      viewCal.classList.add("hidden");
+      renderPayPeriod();
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+    document.getElementById("prevPeriodBtn").addEventListener("click", () => { periodOffset--; renderPayPeriod(); });
+    document.getElementById("nextPeriodBtn").addEventListener("click", () => { periodOffset++; renderPayPeriod(); });
+
+    function updateShiftChoiceButtons() {
+      document.querySelectorAll(".shift-choice").forEach((btn) => {
+        const active = btn.dataset.shift === modalSelectedShift;
+        btn.className = active
+          ? "shift-choice py-2 px-2 rounded-xl border border-indigo-500 bg-indigo-600/30 text-white text-xs font-bold"
+          : "shift-choice py-2 px-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-semibold";
+      });
+    }
+
+    document.querySelectorAll(".shift-choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modalSelectedShift = btn.dataset.shift;
+        const hrsInput = document.getElementById("modalHours");
+        if (modalSelectedShift === "V") hrsInput.value = 0;
+        else if (Number(hrsInput.value) === 0) hrsInput.value = 8;
+        updateShiftChoiceButtons();
+      });
+    });
+
+    function openDayModal(dateKey) {
+      selectedDateKey = dateKey;
+      const d = parseDateKey(dateKey);
+      const defShift = getDefaultShift(dateKey);
+      const current = getDayData(dateKey);
+      const ov = state.overrides[dateKey];
+
+      document.getElementById("modalDateTitle").textContent = `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+      document.getElementById("modalDefaultShift").textContent = `Kierron mukainen oletusvuoro: ${defShift}`;
+
+      modalSelectedShift = ov ? ov.shift : "AUTO";
+      document.getElementById("modalHours").value = current.hours;
+      document.getElementById("modalOvertime").value = current.overtime;
+      document.getElementById("modalIsExtra").checked = current.isExtra;
+      document.getElementById("modalNote").value = current.note;
+
+      updateShiftChoiceButtons();
+      document.getElementById("dayModal").classList.remove("hidden");
+    }
+
+    document.getElementById("closeDayModalBtn").addEventListener("click", () => {
+      document.getElementById("dayModal").classList.add("hidden");
+    });
+
+    document.getElementById("resetDayBtn").addEventListener("click", async () => {
+      if (!selectedDateKey) return;
+      delete state.overrides[selectedDateKey];
+      document.getElementById("dayModal").classList.add("hidden");
+      renderAll();
+      await saveUserState();
+    });
+
+    document.getElementById("saveDayBtn").addEventListener("click", async () => {
+      if (!selectedDateKey) return;
+      state.overrides[selectedDateKey] = {
+        shift: modalSelectedShift,
+        hours: Number(document.getElementById("modalHours").value || 0),
+        overtime: Number(document.getElementById("modalOvertime").value || 0),
+        isExtra: document.getElementById("modalIsExtra").checked,
+        note: document.getElementById("modalNote").value.trim()
+      };
+      document.getElementById("dayModal").classList.add("hidden");
+      renderAll();
+      await saveUserState();
+    });
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      const s = state.settings;
+      document.getElementById("setProfileName").value = s.profileName;
+      document.getElementById("setShiftGroup").value = s.shiftGroup;
+      document.getElementById("setHourlyRate").value = s.hourlyRate;
+      document.getElementById("setKtaRate").value = s.ktaRate;
+      document.getElementById("setEveningBonus").value = s.eveningBonus;
+      document.getElementById("setNightBonus").value = s.nightBonus;
+      document.getElementById("setTaxPercent").value = s.taxPercent;
+      document.getElementById("setPensionPercent").value = s.pensionPercent;
+      document.getElementById("setPeriodAnchor").value = s.periodAnchor;
+      document.getElementById("settingsModal").classList.remove("hidden");
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      document.getElementById("settingsModal").classList.add("hidden");
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+      state.settings = {
+        profileName: document.getElementById("setProfileName").value.trim() || "Käyttäjä",
+        shiftGroup: document.getElementById("setShiftGroup").value,
+        hourlyRate: Number(document.getElementById("setHourlyRate").value || 0),
+        ktaRate: Number(document.getElementById("setKtaRate").value || 0),
+        eveningBonus: Number(document.getElementById("setEveningBonus").value || 0),
+        nightBonus: Number(document.getElementById("setNightBonus").value || 0),
+        taxPercent: Number(document.getElementById("setTaxPercent").value || 0),
+        pensionPercent: Number(document.getElementById("setPensionPercent").value || 0),
+        periodAnchor: document.getElementById("setPeriodAnchor").value || "2026-10-12"
+      };
+      document.getElementById("settingsModal").classList.add("hidden");
+      renderAll();
+      await saveUserState();
+    });
+  </script>
+</body>
+</html>
